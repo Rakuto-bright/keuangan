@@ -77,6 +77,9 @@ body.kp main{padding-bottom:340px}body.kp .sh{padding-bottom:320px}
 input[type=color]{height:44px;padding:4px}
 details{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:8px 0;padding:2px 12px}summary{font-weight:700;padding:10px 0;cursor:pointer}
 details ol{padding-left:20px;margin:2px 0 10px}details li{margin:6px 0}.tut h4{margin:16px 0 2px;color:var(--ac);font-size:15px}
+.cxw{position:sticky;top:0;height:0;text-align:right;z-index:3}
+.cx{width:38px;height:38px;border-radius:50%;border:0;background:var(--ac2);color:var(--ac);font-size:17px;padding:0;position:relative;top:-6px;right:-2px}
+.sh h3{padding-right:46px}
 </style>
 </head>
 <body>
@@ -112,7 +115,7 @@ try{CFG=JSON.parse(localStorage.getItem(K+'-cfg'))||CFG}catch(e){}
 const dataStr=()=>JSON.stringify(S.profiles);
 let lastData=dataStr();
 function save(){
-  syncLinks();
+  syncLinks();resetDis();
   const ds=dataStr();
   if(ds!==lastData){lastData=ds;S.updated=Date.now();if(CFG.u)queuePush()}
   persist();
@@ -194,8 +197,9 @@ function addTx(t){
     {k:'c',l:'Kategori (ketik atau pilih)',v:'',dl:cats(t)},{k:'n',l:'Catatan',r:0},{k:'d',l:'Waktu',t:'datetime-local',v:now()}
   ],d=>{D().tx.push({id:uid(),d:d.d,t,a:+d.a,w:d.w,c:d.c,n:d.n})});
 }
-const VER='5.3';
+const VER='5.4';
 const CHANGES=[
+['5.4','Ketuk dompet untuk melihat riwayat, ketuk logonya untuk mengubah. Stok dihitung dalam satuan tempat harga jual ditetapkan. Peringatan stok menipis hanya sekali. Faktur dibuka dalam mode lihat dengan tombol Edit. Tombol tutup dan kembali di kanan atas. Fitur Beli di profil pribadi yang terhubung ke usaha. Kategori pada catatan pihak.'],
 ['5.3','Perbaikan pihak terhubung yang terpisah lagi (menghapus pihak terhubung kini ikut melepas pasangannya, menghubungkan ulang memakai pihak yang sudah ada, dan hubungan rusak diperbaiki otomatis). Tombol Kembali di kanan atas. Stok tampil juga dalam satuan kedua. Pilihan warna cepat untuk kategori, dompet, dan pihak. Estimasi laba kotor. Filter Bulan dan Dompet di Transaksi. Sinkronisasi mencoba lagi otomatis. Cadangan data juga di menu Sinkronisasi. Perbaikan pembulatan stok.'],
 ['5.2','Hubung profil: uang yang dibayar atau diterima ikut masuk atau keluar dari dompet profil lawan, sedangkan utang dari faktur hanya dicatat sebagai utang tanpa mengubah saldo. Tombol Cadangkan data dan Pulihkan dari file.'],
 ['5.1','Bisa dipasang sebagai aplikasi di HP dan dibuka tanpa internet. Sinkronisasi lebih ringan: tabel laporan Sheets diperbarui berkala atau saat kamu meninggalkan halaman, ada tombol Perbarui tabel laporan. Kode rahasia kini disimpan di Script Properties Apps Script.'],
@@ -221,18 +225,18 @@ function prodHist(pid){
     if(x.restock&&x.restock.p==pid)rows.push({d:x.d,h:'Restock',s:`+${fmtN(x.restock.q)} ${u} · ${rp(x.a)}`,oc:`editTx('${x.id}')`});
   });
   const m=$('#m');
-  m.innerHTML=`<div class="sh"><h3>${esc(p.name)}</h3><small>Stok sekarang ${fmtN(p.stock)} ${u}</small><h3>Pembeli</h3>${Object.entries(by).sort((a,b)=>b[1].q-a[1].q).map(([k,v])=>`<div class="card li"><b>${esc(k)}</b><small>${v.n}x · ${fmtN(v.q)} ${u}</small></div>`).join('')||'<p class="mu">Belum ada penjualan.</p>'}<h3>Riwayat transaksi</h3>${rows.concat(buyRows(d,pid,u)).sort((a,b)=>b.d.localeCompare(a.d)).map(r=>`<div class="card li tap" onclick="closeM();${r.oc}"><div><b>${r.h}</b><br><small>${r.d.replace('T',' ')} · ${r.s}</small></div></div>`).join('')||'<p class="mu">Belum ada transaksi.</p>'}<div class="row"><button class="g" onclick="closeM()">Tutup</button></div></div>`;
+  m.innerHTML=`<div class="sh"><h3>${esc(p.name)}</h3><small>Stok sekarang ${esc(fmtS(p))}</small><h3>Pembeli</h3>${Object.entries(by).sort((a,b)=>b[1].q-a[1].q).map(([k,v])=>`<div class="card li"><b>${esc(k)}</b><small>${v.n}x · ${fmtN(v.q)} ${u}</small></div>`).join('')||'<p class="mu">Belum ada penjualan.</p>'}<h3>Riwayat transaksi</h3>${rows.concat(buyRows(d,pid,u)).sort((a,b)=>b.d.localeCompare(a.d)).map(r=>`<div class="card li tap" onclick="closeM();${r.oc}"><div><b>${r.h}</b><br><small>${r.d.replace('T',' ')} · ${r.s}</small></div></div>`).join('')||'<p class="mu">Belum ada transaksi.</p>'}<div class="row"><button class="g" onclick="closeM()">Tutup</button></div></div>`;
   m.hidden=false;
 }
 const sale=()=>newInv('');
 function restock(pid){newInv('','buy');if(pid)itemDlg(pid,-1)}
 const UNITS=['Pcs','Bungkus','Pak','Kotak','Kemasan','Botol','Kaleng','Kg','Gram','Liter','Lusin','Dus','Karung'];
 function pForm(p,ok){
-  form(p?'Ubah barang':'Tambah barang',[{k:'n',l:'Nama barang',v:p?p.name:''},{k:'ct',l:'Kategori',r:0,v:p?p.cat:''},{k:'u',l:'Satuan utama (mis. Bungkus)',v:p?p.unit:'Pcs',dl:UNITS},{k:'u2',l:'Satuan kedua (opsional, lebih kecil)',r:0,v:p?p.unit2:'',dl:UNITS},{k:'cv',l:'Nilai konversi: 1 satuan utama = … satuan kedua',t:'number',r:0,v:p&&p.unit2?p.conv:''},{k:'pr',l:'Harga jual (Rp)',t:'number',v:p?(p.psel==2&&p.price2!=null?p.price2:p.price):''},{k:'pu',l:'Harga jual di atas adalah per…',o:[['1','Satuan utama'],['2','Satuan kedua']],v:p&&p.psel==2?'2':'1'},{k:'c',l:'Harga beli per satuan utama (Rp)',t:'number',v:p?p.cost:0},{k:'s',l:'Stok (dalam satuan utama)',t:'number',v:p?p.stock:0},{k:'mn',l:'Beri notifikasi saat stok tinggal ≤',t:'number',v:p?mn(p):5}],d=>{
+  form(p?'Ubah barang':'Tambah barang',[{k:'n',l:'Nama barang',v:p?p.name:''},{k:'ct',l:'Kategori',r:0,v:p?p.cat:''},{k:'u',l:'Satuan utama (mis. Bungkus)',v:p?p.unit:'Pcs',dl:UNITS},{k:'u2',l:'Satuan kedua (opsional, lebih kecil)',r:0,v:p?p.unit2:'',dl:UNITS},{k:'cv',l:'Nilai konversi: 1 satuan utama = … satuan kedua',t:'number',r:0,v:p&&p.unit2?p.conv:''},{k:'pr',l:'Harga jual (Rp)',t:'number',v:p?(p.psel==2&&p.price2!=null?p.price2:p.price):''},{k:'pu',l:'Harga jual di atas adalah per…',o:[['1','Satuan utama'],['2','Satuan kedua']],v:p&&p.psel==2?'2':'1'},{k:'c',l:'Harga beli per satuan utama (Rp)',t:'number',v:p?p.cost:0},{k:'s',l:'Stok (dalam satuan harga jual)',t:'number',v:p?sv(p):0},{k:'mn',l:'Beri notifikasi saat stok tinggal ≤ (satuan harga jual)',t:'number',v:p?mn(p):5}],d=>{
     if(d.u2&&!(+d.cv>0)){alert('Isi nilai konversi untuk satuan kedua.');return false}
     if(d.pu=='2'&&!d.u2){alert('Isi satuan kedua dulu, atau pilih harga jual per satuan utama.');return false}
     const cv=+d.cv||1,pr=+d.pr,c2=d.pu=='2'&&d.u2;
-    ok({name:d.n,cat:d.ct,unit:d.u,unit2:d.u2,conv:cv,price:c2?pr*cv:pr,price2:d.u2?(c2?pr:Math.round(pr/cv*100)/100):null,psel:c2?2:1,cost:+d.c,stock:rnd(+d.s),min:+d.mn});
+    ok({name:d.n,cat:d.ct,unit:d.u,unit2:d.u2,conv:cv,price:c2?pr*cv:pr,price2:d.u2?(c2?pr:Math.round(pr/cv*100)/100):null,psel:c2?2:1,cost:+d.c,stock:rnd(+d.s/(c2?cv:1)),min:+d.mn});
   });
 }
 function addP(){pForm(null,o=>D().products.push(Object.assign({id:uid()},o)))}
@@ -276,7 +280,7 @@ const mn=p=>p.min==null?5:p.min;
 const uprice=(p,u)=>p.unit2&&u==p.unit2?(p.price2!=null?p.price2:Math.round(p.price/(p.conv||1)*100)/100):p.price;
 const sc=(d,id,ym)=>{const a=d.tx.filter(x=>x.s==id&&x.d.startsWith(ym)),b=(d.sales||[]).filter(v=>v.s==id&&v.d.startsWith(ym));return{sales:a.reduce((s,x)=>s+x.a,0)+b.reduce((s,v)=>s+v.total,0),comm:a.reduce((s,x)=>s+(x.comm||0),0)+b.reduce((s,v)=>s+(v.comm||0),0)}};
 const invT=x=>{const sub=x.items.reduce((a,i)=>a+i.tot,0),dc=Math.min(x.disc||0,sub),tx=(sub-dc)*(x.tax||0)/100;return{sub,tx,total:Math.max(0,sub-dc+tx+(x.fee||0))}};
-const pdv=x=>x.party?(x.paidOn?Math.min(+x.paid||0,invT(x).total):0):invT(x).total;
+const pdv=x=>x.party?(x.paidOn?Math.min(x.paid==null||x.paid===''?invT(x).total:(+x.paid||0),invT(x).total):0):invT(x).total;
 function fix(){fix0();healLinks()}
 function fix0(){S.profiles.forEach(p=>{p.sales=p.sales||[];p.buys=p.buys||[];p.orders=p.orders||[];p.cats=p.cats||{};(p.products||[]).forEach(x=>{x.stock=rnd(x.stock)});p.parties=p.parties||[];p.savings=p.savings||[];p.parties.forEach(x=>{x.ent.forEach(e=>{if(e.k=='p')e.k='y';if(e.k=='s')e.k='b'});if(p.type!='biz'){if(x.kind=='pelanggan')x.kind='terima';if(x.kind=='pemasok')x.kind='bayar'}})})}
 function toast(t){const o=$('#toast');if(o)o.remove();const e=document.createElement('div');e.id='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),6000)}
@@ -286,7 +290,7 @@ const unp=(d,p)=>[...d.sales,...d.buys].filter(v=>v.party==p.id&&v.total>v.paid)
 function hist(d,p){
   const r=[];
   [...d.sales,...d.buys].filter(v=>v.party==p.id).forEach(v=>r.push({d:v.d,h:invRow(v)}));
-  p.ent.filter(e=>!e.inv).forEach(e=>r.push({d:e.d,h:`<div class="card li tap" onclick="entForm('${p.id}','${e.id}')"><div><b>${e.mir?'🔗 ':''}${e.ikhlas?'Diikhlaskan':KL[e.k]}</b>${e.n?' · '+esc(e.n):''}<br><small>${e.d.replace('T',' ')}</small></div><div style="text-align:right"><b class="${e.ikhlas?'mu':'py'.includes(e.k)?'in':'out'}">${'py'.includes(e.k)?'+':'-'}${rp(e.a)}</b><br><button class="x" onclick="event.stopPropagation();delEnt('${p.id}','${e.id}')">×</button></div></div>`}));
+  p.ent.filter(e=>!e.inv).forEach(e=>r.push({d:e.d,h:`<div class="card li tap" onclick="entForm('${p.id}','${e.id}')"><div><b>${e.mir?'🔗 ':''}${e.ikhlas?'Diikhlaskan':KL[e.k]}${e.c?' · '+esc(e.c):''}</b>${e.n?' · '+esc(e.n):''}<br><small>${e.d.replace('T',' ')}</small></div><div style="text-align:right"><b class="${e.ikhlas?'mu':'py'.includes(e.k)?'in':'out'}">${'py'.includes(e.k)?'+':'-'}${rp(e.a)}</b><br><button class="x" onclick="event.stopPropagation();delEnt('${p.id}','${e.id}')">×</button></div></div>`}));
   return '<h3>Faktur & riwayat</h3>'+(r.sort((a,b)=>b.d.localeCompare(a.d)).map(x=>x.h).join('')||'<p class="mu">Belum ada catatan.</p>');
 }
 const buyRows=(d,pid,u)=>d.buys.flatMap(v=>v.items.filter(i=>i.p==pid).map(i=>({d:v.d,h:`Restock #${esc(v.no)}${v.party?' · '+esc((d.parties.find(p=>p.id==v.party)||{name:''}).name):''}`,s:`+${fmtN(i.q)} ${esc(i.u)} · ${rp(i.tot)}`,oc:`openInv('${v.id}')`})));
@@ -310,7 +314,7 @@ function kk(k){const e=KP.el;if(!e)return;if(k=='OK')return kpClose();let v=e.va
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.calc)kpOpen(t);else if(KP.el&&!(t.closest&&t.closest('#kp')))kpClose()});
 $('#kg').innerHTML=KEYS.map(k=>`<button type="button" class="${k=='OK'?'kok':/[0-9.]/.test(k)?'':'ko'}" onclick="kk('${k}')">${k}</button>`).join('');
 function newInv(party,kind){const d=D(),k=kind||'sell',L=k=='buy'?d.buys:k=='order'?d.orders:d.sales;DR={kind:k,no:String(L.reduce((m,v)=>Math.max(m,+v.no||0),0)+1),d:now(),party:party||'',items:[],disc:0,tax:0,fee:0,paidOn:false,paid:'',only:false,w:d.wallets[0].id,s:'',note:'',u:{}};S.sub={k:'inv'};save();render()}
-function openInv(id){const d=D(),v=d.sales.find(x=>x.id==id)||d.buys.find(x=>x.id==id)||d.orders.find(x=>x.id==id);if(!v)return;const k=v.kind||'sell';DR={id:v.id,kind:k,no:v.no,d:v.d.length>10?v.d:v.d+'T00:00:00',party:v.party||'',items:JSON.parse(JSON.stringify(v.items)),disc:v.disc||0,tax:v.tax||0,fee:v.fee||0,paidOn:k=='order'?!!v.paidOn:v.paid>0&&!!v.party,paid:v.paid,only:!!v.only,w:v.w||d.wallets[0].id,w2:v.w2==null?'':v.w2,s:v.s||'',note:v.note||'',u:{}};S.sub={k:'inv'};save();render()}
+function openInv(id){const d=D(),v=d.sales.find(x=>x.id==id)||d.buys.find(x=>x.id==id)||d.orders.find(x=>x.id==id);if(!v)return;const k=v.kind||'sell';DR={id:v.id,kind:k,no:v.no,d:v.d.length>10?v.d:v.d+'T00:00:00',party:v.party||'',items:JSON.parse(JSON.stringify(v.items)),disc:v.disc||0,tax:v.tax||0,fee:v.fee||0,paidOn:k=='order'?!!v.paidOn:v.paid>0&&!!v.party,paid:v.paid,only:!!v.only,w:v.w||d.wallets[0].id,w2:v.w2==null?'':v.w2,s:v.s||'',note:v.note||'',cat2:v.cat2||'',view:k!='order',u:{}};S.sub={k:'inv'};save();render()}
 const pkRow=(i,n,ho)=>`<div class="li" style="margin-top:4px;gap:8px"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" style="width:auto;margin:0" ${i.got?'checked':''} onchange="pickItem(${n},this.checked)">${i.got?'Sudah diambil':'Belum diambil'}</label>${i.got&&!ho?`<input type="text" inputmode="none" data-calc="1" onfocus="kpOpen(this)" autocomplete="off" style="width:45%" placeholder="Bayar (Rp)" value="${i.pay==null?'':i.pay}" oninput="DR.items[${n}].pay=ev(this.value)||0">`:''}</div>`;
 function pickItem(n,c){const i=DR.items[n];i.got=c;if(c&&i.pay==null)i.pay=i.tot;render()}
 function togGot(oid,n,c){const i=D().orders.find(x=>x.id==oid).items[n];i.got=c;if(c&&i.pay==null)i.pay=i.tot;save();render()}
@@ -362,21 +366,22 @@ function ikhlas(pid){
   });
 }
 function invv(d){
-  const x=DR;if(x.pick)return pickv(d);
+  const x=DR;if(x.pick)return pickv(d);if(x.view)return viewv(d);
   const k=x.kind,od=k=='order',by=k=='buy',pt=d.parties.find(p=>p.id==x.party),T=invT(x),pv=pdv(x),B=pt?pb(pt):0,ho=od&&x.only;
   const sel=(o,v,js)=>`<select onchange="${js}=this.value">${o.map(a=>`<option value="${esc(a[0])}" ${a[0]==v?'selected':''}>${esc(a[1])}</option>`).join('')}</select>`;
   const ln=(c,l,sg)=>x[c]>0?`<div class="li"><span class="mu">${l}</span><span>${sg}${c=='tax'?x[c]+'% ('+rp(T.tx)+')':rp(x[c])} <button class="x" onclick="adj('${c}')">✎</button></span></div>`:`<div style="text-align:right"><button class="x" style="color:var(--ac);font-size:15px" onclick="adj('${c}')">+ Tambah ${l}</button></div>`;
   const cal=(v,js)=>`<input type="text" inputmode="none" data-calc="1" onfocus="kpOpen(this)" autocomplete="off" style="width:45%" placeholder="Rp" value="${v}" oninput="${js}">`;
   const paidRow=lbl=>`<div class="li" style="margin-top:8px"><span>${lbl}</span>${cal(x.paid,'DR.paid=ev(this.value)||0;upd()')}</div><div class="li out"><span>${od?'Kekurangan':'Saldo Terutang'}</span><b id="sdo">${rp(T.total-pv)}</b></div>`;
-  return `<h3>${TT[k]}</h3>
+  return `<h3>${x.ret?'Beli di '+esc(d.name):TT[k]}</h3>
   <div class="row2"><label class="card mu">${NL[k]}<input value="${esc(x.no)}" oninput="DR.no=this.value"></label><label class="card mu">Tanggal<input type="datetime-local" step="1" value="${x.d}" onchange="DR.d=this.value"></label></div>
-  <div class="card li">${pt?pav(pt):'<div class="av">?</div>'}<div style="flex:1"><b>${pt?esc(pt.name):(od?'Pilih pemesan':by?'Tanpa pemasok':'Tanpa pihak')}</b><br><small>${pt?rp(Math.abs(B))+(B>0?' Terima':B<0?' Bayar':' Lunas'):(od?'Pihak wajib dipilih':'Pembayaran langsung lunas')}</small></div><button class="g" onclick="pickParty()">Ubah</button></div>
+  <div class="card li">${pt?pav(pt):'<div class="av">?</div>'}<div style="flex:1"><b>${pt?esc(pt.name):(od?'Pilih pemesan':by?'Tanpa pemasok':'Tanpa pihak')}</b><br><small>${pt?rp(Math.abs(B))+(B>0?' Terima':B<0?' Bayar':' Lunas'):(od?'Pihak wajib dipilih':'Pembayaran langsung lunas')}</small></div>${x.ret?'':'<button class="g" onclick="pickParty()">Ubah</button>'}</div>
   <button class="g" style="width:100%" onclick="DR.pick=1;render()">+ Tambah Item</button>
   ${x.items.length?`<div class="card"><b>Item ${od?'Pesanan':by?'Restock':'Tagihan'} (${x.items.length})</b>${od?` <button class="x" style="font-size:13px;color:var(--ac)" onclick="DR.items.forEach(i=>{i.got=true;if(i.pay==null)i.pay=i.tot});render()">Centang semua diambil</button>`:''}${x.items.map((i,n)=>`<div class="li t" style="display:block"><div class="li"><div><b>${esc(i.name)}</b><br><small>${fmtN(i.q)} ${esc(i.u)}${ho?'':' x '+rp(i.price)+(i.da?' − '+rp(i.da):'')}</small></div><div style="text-align:right">${ho?'':`<b>${rp(i.tot)}</b><br>`}<button class="x" onclick="editIt(${n})">✎</button><button class="x" onclick="DR.items.splice(${n},1);render()">🗑</button></div></div>${od?pkRow(i,n,ho):''}</div>`).join('')}${ho?'':`<div class="li t"><span class="mu">Subtotal</span><b>${rp(T.sub)}</b></div>`}</div>${ho?'':ln('disc','Diskon','-')+ln('tax','Pajak','+')+ln('fee','Biaya Tambahan','+')}`:''}
   ${od?`<div class="card"><div class="row2" style="gap:6px"><label class="li" style="justify-content:flex-start;gap:8px"><input type="checkbox" style="width:auto;margin:0" ${x.paidOn&&!ho?'checked':''} ${ho?'disabled':''} onchange="DR.paidOn=this.checked;if(this.checked&&!DR.paid)DR.paid=invT(DR).total;render()">Sudah bayar</label><label class="li" style="justify-content:flex-start;gap:8px"><input type="checkbox" style="width:auto;margin:0" ${ho?'checked':''} onchange="DR.only=this.checked;if(this.checked)DR.paidOn=false;render()">Pesan item saja</label></div>${ho?'':`<div class="li" style="margin-top:8px"><b>Jumlah Total</b><b id="tot">${rp(T.total)}</b></div>${x.paidOn?paidRow('Jumlah Dibayar'):''}`}</div>`
-  :`<div class="card"><div class="li"><b>Jumlah Total</b><b id="tot">${rp(T.total)}</b></div>${pt?`<div class="li" style="margin-top:8px"><label><input type="checkbox" style="width:auto;margin:0 6px 0 0" ${x.paidOn?'checked':''} onchange="DR.paidOn=this.checked;if(this.checked&&!DR.paid)DR.paid=invT(DR).total;render()">${by?'Jumlah Dibayar':'Jumlah Diterima'}</label>${cal(x.paidOn?x.paid:'','DR.paid=ev(this.value)||0;upd()')}</div><div class="li out"><span>Saldo Terutang</span><b id="sdo">${rp(T.total-pv)}</b></div>`:''}</div>`}
+  :`<div class="card"><div class="li"><b>Jumlah Total</b><b id="tot">${rp(T.total)}</b></div>${pt?`<div class="li" style="margin-top:8px"><label><input type="checkbox" style="width:auto;margin:0 6px 0 0" ${x.paidOn?'checked':''} onchange="DR.paidOn=this.checked;if(this.checked&&!DR.paid)DR.paid=invT(DR).total;render()">${by?'Jumlah Dibayar':'Jumlah Diterima'}</label>${cal(x.paidOn?(x.paid==null?T.total:x.paid):'','DR.paid=ev(this.value)||0;upd()')}</div><div class="li out"><span>Saldo Terutang</span><b id="sdo">${rp(T.total-pv)}</b></div>`:''}</div>`}
   ${!od&&pv>0?`<label class="mu">${by?'Dibayar dari':'Uang masuk ke'}${sel(wopts(),x.w,'DR.w')}</label>`:''}${!od&&pv>0&&linkOf(d,x)?`<label class="mu">Dompet di profil ${esc(linkOf(d,x).name)} (${by?'uang masuk':'uang keluar'} di sana)${sel([['','Tidak dicatat'],...linkOf(d,x).wallets.map(w=>[w.id,w.name])],lw2(d,x),'DR.w2')}</label>`:''}
-  ${by?'':`<label class="mu">Staf penjual (komisi)${sel([['','Tanpa staf'],...d.staff.map(s=>[s.id,s.name])],x.s,'DR.s')}</label>`}
+  ${by||x.ret?'':`<label class="mu">Staf penjual (komisi)${sel([['','Tanpa staf'],...d.staff.map(s=>[s.id,s.name])],x.s,'DR.s')}</label>`}
+  ${!od&&pv>0&&linkOf(d,x)?catLbl(d,x):''}
   <label class="mu">Catatan<input value="${esc(x.note)}" placeholder="Catatan atau keterangan" oninput="DR.note=this.value"></label>
   <div class="acts"><button class="p" style="flex:1" onclick="saveInv()">Simpan</button>${x.id?`<button class="g" onclick="delInv('${x.id}')">Hapus</button>`:''}${od&&x.id?`<button class="p" onclick="if(saveOrd()!==false)ord2inv('${x.id}')">Jadikan faktur (item diambil)</button>`:''}</div>`;
 }
@@ -384,11 +389,11 @@ function pil(d){
   const q=(DR.q||'').toLowerCase(),buy=DR.kind=='buy';
   let l=d.products.filter(p=>(!DR.c||p.cat==DR.c)&&(p.name+' '+(p.cat||'')).toLowerCase().includes(q));
   if(!buy)l=[...l].sort((a,b)=>(a.stock<=0)-(b.stock<=0));
-  return l.map(p=>{const us=[p.unit||'pcs',...(p.unit2?[p.unit2]:[])],u=DR.u[p.id]||us[0];return `<div class="card tap" style="${!buy&&p.stock<=0?'opacity:.55':''}" onclick="itemDlg('${p.id}',-1)"><b>${esc(p.name)}</b><br><small>${esc(p.cat||'Umum')}</small><div class="li" style="margin-top:6px"><span>${rp(ip(p,u))} <select style="width:auto;display:inline-block" onclick="event.stopPropagation()" onchange="DR.u['${p.id}']=this.value;$('#pi').innerHTML=pil(D())">${us.map(z=>`<option ${z==u?'selected':''}>${esc(z)}</option>`).join('')}</select></span><small class="${p.stock<=mn(p)?'out':''}">Stok: ${fmtN(p.stock)} ${esc(p.unit||'pcs')}${p.unit2?' (= '+fmtN(p.stock*(p.conv||1))+' '+esc(p.unit2)+')':''}</small></div></div>`}).join('')||'<p class="mu">Belum ada barang. Ketuk Tambah Item untuk membuat.</p>';
+  return l.map(p=>{const us=[p.unit||'pcs',...(p.unit2?[p.unit2]:[])],u=DR.u[p.id]||us[0];return `<div class="card tap" style="${!buy&&p.stock<=0?'opacity:.55':''}" onclick="itemDlg('${p.id}',-1)"><b>${esc(p.name)}</b><br><small>${esc(p.cat||'Umum')}</small><div class="li" style="margin-top:6px"><span>${rp(ip(p,u))} <select style="width:auto;display:inline-block" onclick="event.stopPropagation()" onchange="DR.u['${p.id}']=this.value;$('#pi').innerHTML=pil(D())">${us.map(z=>`<option ${z==u?'selected':''}>${esc(z)}</option>`).join('')}</select></span><small class="${lowP(p)?'out':''}">Stok: ${esc(fmtS(p))}${p.unit2?' ('+esc(oth(p))+')':''}</small></div></div>`}).join('')||'<p class="mu">Belum ada barang. Ketuk Tambah Item untuk membuat.</p>';
 }
 function pickv(d){
   const cs=[...new Set(d.products.map(p=>p.cat).filter(Boolean))];
-  return `<input placeholder="Cari & pilih item" value="${esc(DR.q||'')}" oninput="DR.q=this.value;$('#pi').innerHTML=pil(D())"><div class="chips"><select style="width:auto" onchange="DR.c=this.value;$('#pi').innerHTML=pil(D())"><option value="">Kategori: semua</option>${cs.map(c=>`<option ${c==DR.c?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="g" onclick="addP()">+ Tambah Item</button></div><div id="pi">${pil(d)}</div>`;
+  return `<input placeholder="Cari & pilih item" value="${esc(DR.q||'')}" oninput="DR.q=this.value;$('#pi').innerHTML=pil(D())"><div class="chips"><select style="width:auto" onchange="DR.c=this.value;$('#pi').innerHTML=pil(D())"><option value="">Kategori: semua</option>${cs.map(c=>`<option ${c==DR.c?'selected':''}>${esc(c)}</option>`).join('')}</select>${DR.ret?'':'<button class="g" onclick="addP()">+ Tambah Item</button>'}</div><div id="pi">${pil(d)}</div>`;
 }
 function itemDlg(pid,idx){
   const d=D(),p=d.products.find(x=>x.id==pid);if(!p)return alert('Barang tidak ditemukan.');
@@ -424,10 +429,11 @@ function saveInv(){
   for(const kk in need){
     const p=d.products.find(p=>p.id==kk);if(!p)continue;
     const back=old?old.items.filter(i=>i.p==kk).reduce((a,i)=>a+i.qb,0):0,after=buy?rnd(p.stock-back+need[kk]):rnd(p.stock+back-need[kk]);
-    if(after<0)return alert(buy?`Stok ${p.name} akan menjadi negatif.`:`Stok ${p.name} tidak cukup (sisa ${fmtN(p.stock+back)} ${p.unit||'pcs'}).`);
+    if(after<0)return alert(buy?`Stok ${p.name} akan menjadi negatif.`:`Stok ${p.name} tidak cukup (sisa ${fmtN(rnd((p.stock+back)*sf(p)))} ${su(p)}).`);
   }
+  const was={};d.products.forEach(p=>{was[p.id]=lowP(p)});
   if(old)revInv(d,old);
-  const v=Object.assign(old||{id:uid()},{no:x.no,d:x.d,party:x.party,items:x.items,disc:x.disc,tax:x.tax,fee:x.fee,total:T.total,paid:pv,w:x.w,w2:lw2(d,x),note:x.note});
+  const v=Object.assign(old||{id:uid()},{no:x.no,d:x.d,party:x.party,items:x.items,disc:x.disc,tax:x.tax,fee:x.fee,total:T.total,paid:pv,w:x.w,w2:lw2(d,x),cat2:x.cat2||'',note:x.note});
   if(buy)v.kind='buy';else{const s=d.staff.find(s=>s.id==x.s);v.s=x.s;v.comm=s?T.total*s.pct/100:0;v.lk=x.items.every(i=>i.cost!=null)?Math.round((T.sub-Math.min(x.disc||0,T.sub)-x.items.reduce((a,i)=>a+i.qb*i.cost,0))*100)/100:null}
   if(!old)L.push(v);
   x.items.forEach(i=>{const p=d.products.find(p=>p.id==i.p);if(!p)return;p.stock=rnd(p.stock+(buy?i.qb:-i.qb));if(buy&&i.qb>0)p.cost=Math.round(i.tot/i.qb*100)/100});
@@ -435,10 +441,9 @@ function saveInv(){
   if(pv>0)d.tx.push({id:uid(),d:x.d,t:buy?'out':'in',a:pv,w:x.w,c:buy?'Restock':'Penjualan',n:lb+(pt?' · '+pt.name:''),inv:v.id});
   if(pt&&T.total-pv>0)pt.ent.push({id:uid(),k:buy?'b':'y',a:T.total-pv,d:x.d,n:lb,inv:v.id});
   if(x.from){const o=d.orders.find(q=>q.id==x.from);if(o){o.items=o.items.filter((_,n)=>!(x.fromIdx||[]).includes(n));if(!o.items.length)d.orders=d.orders.filter(q=>q.id!=o.id);else{if(x.advUsed){o.paid=Math.max(0,o.paid-x.advUsed);if(!o.paid)o.paidOn=false}o.total=invT(o).total}}}
-  const low=buy?[]:[...new Set(x.items.map(i=>d.products.find(p=>p.id==i.p)).filter(p=>p&&p.stock<=mn(p)))];
-  low.forEach(p=>DIS.delete(p.id));
-  DR=null;S.sub=null;save();render();
-  if(low.length)toast('⚠ Stok menipis: '+low.map(p=>`${p.name} (${fmtN(p.stock)} ${p.unit||'pcs'})`).join(', '));
+  const low=buy?[]:[...new Set(x.items.map(i=>d.products.find(p=>p.id==i.p)).filter(p=>p&&lowP(p)&&!p.dis&&!was[p.id]))];
+  const ret=x.ret;DR=null;S.sub=null;if(ret)S.cur=ret;save();render();
+  if(low.length&&!ret)toast('⚠ Stok menipis: '+low.map(p=>`${p.name} (${fmtS(p)})`).join(', '));
 }
 function delInv(id){
   const d=D(),v=d.sales.find(x=>x.id==id)||d.buys.find(x=>x.id==id)||d.orders.find(x=>x.id==id);if(!v)return;
@@ -450,6 +455,44 @@ function delInv(id){
   if(S.sub&&S.sub.k=='inv'){S.sub=null;DR=null}
   save();render();
 }
+const sf=p=>p.psel==2&&p.unit2?(p.conv||1):1;
+const su=p=>sf(p)>1||(p.psel==2&&p.unit2)?p.unit2:(p.unit||'pcs');
+const sv=p=>rnd(p.stock*sf(p));
+const fmtS=p=>fmtN(sv(p))+' '+su(p);
+const oth=p=>!p.unit2?'':(p.psel==2?'= '+fmtN(p.stock)+' '+(p.unit||'pcs'):'= '+fmtN(p.stock*(p.conv||1))+' '+p.unit2);
+function lowP(p){return sv(p)<=mn(p)}
+function dismissLow(id){const p=D().products.find(x=>x.id==id);if(p){p.dis=1;save();render()}}
+function resetDis(){S.profiles.forEach(p=>(p.products||[]).forEach(x=>{if(x.dis&&!lowP(x))delete x.dis}))}
+const catsOf=(q,t)=>[...new Set([...CATS[t],...q.tx.filter(y=>y.t==t&&!y.tf).map(y=>y.c)])];
+const catLbl=(d,x)=>{const q=linkOf(d,x),t=x.kind=='buy'?'in':'out';return `<label class="mu">Kategori di profil ${esc(q.name)} (opsional)<input list="dl_c2" value="${esc(x.cat2||'')}" placeholder="${t=='out'?'mis. Makanan':'mis. Penjualan'}" oninput="DR.cat2=this.value"><datalist id="dl_c2">${catsOf(q,t).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>`};
+const buyBtns=d=>d.parties.filter(x=>x.link).map(x=>{const q=S.profiles.find(z=>z.id==x.link);return q&&q.type=='biz'?`<button class="p" onclick="buyFrom('${q.id}')">🛒 Beli di ${esc(q.name)}</button>`:''}).join('');
+function buyFrom(bid){
+  const P=D(),B=S.profiles.find(p=>p.id==bid),px=P.parties.find(x=>x.link==bid),by=B&&px&&B.parties.find(y=>y.id==px.pair);
+  if(!by)return alert('Profil ini belum terhubung dengan usaha tersebut.');
+  const ret=S.cur;S.cur=bid;newInv(by.id);DR.ret=ret;DR.paidOn=true;DR.paid=null;render();
+}
+function walHist(id){
+  const d=D(),w=d.wallets.find(x=>x.id==id);if(!w)return;
+  const l=d.tx.filter(x=>x.w==id).sort((a,b)=>b.d.localeCompare(a.d)),m=$('#m');
+  m.innerHTML=`<div class="sh"><h3>${wic(w)}${esc(w.name)}</h3><small>Saldo awal ${rp(w.init)} · ${l.length} transaksi</small><h1 style="margin:6px 0;font-size:26px">${rp(bal(w))}</h1>${l.slice(0,200).map(x=>`<div class="card li tap" onclick="closeM();editTx('${x.id}')"><div><b>${cic(d,x.c)}${esc(x.c)}</b>${x.n?' · '+esc(x.n):''}<br><small>${x.d.replace('T',' ')}</small></div><b class="${x.t}">${x.t=='in'?'+':'-'}${rp(x.a)}</b></div>`).join('')||'<p class="mu">Belum ada transaksi di dompet ini.</p>'}${l.length>200?'<p class="mu">Menampilkan 200 terbaru.</p>':''}</div>`;
+  m.hidden=false;
+}
+function viewv(d){
+  const x=DR,by=x.kind=='buy',pt=d.parties.find(p=>p.id==x.party),T=invT(x),pv=pdv(x),wl=d.wallets.find(w=>w.id==x.w),stf=d.staff.find(s=>s.id==x.s),oq=linkOf(d,x);
+  return `<h3>${by?'Restock':'Faktur'} #${esc(x.no)}</h3><small class="mu">${x.d.replace('T',' ')}</small>
+  <div class="card li" style="margin-top:8px">${pt?pav(pt):'<div class="av">?</div>'}<div style="flex:1"><b>${pt?esc(pt.name):(by?'Tanpa pemasok':'Tanpa pihak')}</b></div></div>
+  <div class="card"><b>Item (${x.items.length})</b>${x.items.map(i=>`<div class="li t"><div><b>${esc(i.name)}</b><br><small>${fmtN(i.q)} ${esc(i.u)} x ${rp(i.price)}${i.da?' − '+rp(i.da):''}</small></div><b>${rp(i.tot)}</b></div>`).join('')}<div class="li t"><span class="mu">Subtotal</span><b>${rp(T.sub)}</b></div>${x.disc>0?`<div class="li"><span class="mu">Diskon</span><span>-${rp(x.disc)}</span></div>`:''}${x.tax>0?`<div class="li"><span class="mu">Pajak ${x.tax}%</span><span>+${rp(T.tx)}</span></div>`:''}${x.fee>0?`<div class="li"><span class="mu">Biaya tambahan</span><span>+${rp(x.fee)}</span></div>`:''}</div>
+  <div class="card"><div class="li"><b>Jumlah Total</b><b>${rp(T.total)}</b></div><div class="li"><span>${by?'Dibayar':'Diterima'}</span><span>${rp(pv)}</span></div>${T.total-pv>0?`<div class="li out"><span>Saldo Terutang</span><b>${rp(T.total-pv)}</b></div>`:'<div class="li in"><span>Lunas</span></div>'}</div>
+  ${pv>0&&wl?`<small class="mu">${by?'Dibayar dari':'Uang masuk ke'}: ${esc(wl.name)}</small><br>`:''}${pv>0&&oq?`<small class="mu">Dompet di profil ${esc(oq.name)}: ${esc((oq.wallets.find(w=>w.id==x.w2)||{name:'tidak dicatat'}).name)}${x.cat2?' · kategori '+esc(x.cat2):''}</small><br>`:''}${stf?`<small class="mu">Staf: ${esc(stf.name)}</small><br>`:''}${x.note?`<small class="mu">Catatan: ${esc(x.note)}</small>`:''}
+  <div class="acts"><button class="p" style="flex:1" onclick="DR.view=false;render()">✎ Edit</button><button class="g" onclick="delInv('${x.id}')">Hapus</button></div>`;
+}
+function fixClose(){
+  const m=$('#m'),sh=m.querySelector&&m.querySelector('.sh');
+  if(!sh||sh.querySelector('.cxw'))return;
+  sh.querySelectorAll('button[onclick="closeM()"]').forEach(b=>{const r=b.parentNode;b.remove();if(r&&r.classList&&r.classList.contains('row')&&!r.children.length)r.remove()});
+  sh.insertAdjacentHTML('afterbegin','<div class="cxw"><button type="button" class="cx" aria-label="Tutup" onclick="closeM()">✕</button></div>');
+}
+if(typeof MutationObserver!='undefined')new MutationObserver(fixClose).observe($('#m'),{childList:true});
 function addSw(cl){
   const sw=['#e5484d','#f76b15','#e8b84b','#46a758','#3fd0c0','#5ba8e8','#2f55d4','#b388f0','#ff7fa8','#8b8d98'],b=document.createElement('div');
   b.className='chips';b.innerHTML=sw.map(c=>`<button type="button" aria-label="Pilih warna" style="width:34px;height:34px;padding:0;border-radius:50%;background:${c}" onclick="this.closest('form').cl.value='${c}'"></button>`).join('');
@@ -472,7 +515,7 @@ const labaCard=(d,ym)=>{
   return `<div class="card" style="margin-top:8px"><small>Estimasi laba kotor bulan ini</small><b class="${lk>=0?'in':'out'}" style="display:block;font-size:18px">${rp(lk)}</b><small>${sk?sk+' faktur lama belum termasuk (tanpa catatan modal)':'Penjualan dikurangi modal saat transaksi'}</small></div>`;
 };
 const wext=w=>[{k:'e',l:'Emoji ikon (opsional, mis. 💳)',r:0,v:w&&w.emoji?w.emoji:''},{k:'cl',l:'Warna ikon',t:'color',v:w&&w.color?w.color:'#2f55d4'}];
-const wic=w=>`<span class="ic" style="background:${w.color||'#2f55d4'}33">${esc(w.emoji||ICON[w.type])}</span>`;
+const wic=(w,oc='')=>`<span class="ic" style="background:${w.color||'#2f55d4'}33" ${oc}>${esc(w.emoji||ICON[w.type])}</span>`;
 const pav=p=>`<div class="av" style="${p.color?`background:${p.color}33;color:${p.color}`:''}">${p.emoji?esc(p.emoji):esc(p.name[0].toUpperCase())}</div>`;
 const cic=(d,c)=>{const k=d.cats&&d.cats[(c||'').trim()];return k&&k.emoji?`<span class="ic sm" style="background:${k.color||'#2f55d4'}33">${esc(k.emoji)}</span>`:''};
 const linkOf=(d,x)=>{const pt=d.parties.find(p=>p.id==x.party);return pt&&pt.link?S.profiles.find(z=>z.id==pt.link):null};
@@ -482,15 +525,15 @@ function syncLinks(){
   S.profiles.forEach(p=>p.parties.forEach(x=>{
     if(!x.link)return;const q=S.profiles.find(z=>z.id==x.link);if(!q)return;const y=q.parties.find(z=>z.id==x.pair);if(!y)return;
     x.ent.filter(e=>!e.mir).forEach(e=>{
-      y.ent.push({id:'m'+e.id,k:e.k=='y'?'b':'y',a:e.a,d:e.d,n:e.n||'',mir:p.id,ikhlas:e.ikhlas?1:0});
+      y.ent.push({id:'m'+e.id,k:e.k=='y'?'b':'y',a:e.a,d:e.d,n:e.n||'',c:e.c2||'',mir:p.id,ikhlas:e.ikhlas?1:0});
       if(e.w2&&!e.inv&&!e.ikhlas&&q.wallets.some(w=>w.id==e.w2)){
         const t=e.k=='y'?'in':'out';
-        q.tx.push({id:'mt'+e.id,d:e.d,t,a:e.a,w:e.w2,c:(t=='in'?'Terima dari ':'Bayar ke ')+p.name,n:e.n||'',tf:'m'+e.id,pt:y.id,mir:1,cnt:(q.type=='biz'&&((y.kind=='pelanggan'&&t=='in')||(y.kind=='pemasok'&&t=='out')))?1:0});
+        q.tx.push({id:'mt'+e.id,d:e.d,t,a:e.a,w:e.w2,c:e.c2||(t=='in'?'Terima dari ':'Bayar ke ')+p.name,n:e.n||'',tf:'m'+e.id,pt:y.id,mir:1,cnt:(q.type=='biz'&&((y.kind=='pelanggan'&&t=='in')||(y.kind=='pemasok'&&t=='out')))?1:0});
       }
     });
     [...(p.sales||[]),...(p.buys||[])].filter(v=>v.party==x.id&&v.w2&&v.paid>0&&q.wallets.some(w=>w.id==v.w2)).forEach(v=>{
       const buy=v.kind=='buy';
-      q.tx.push({id:'mt'+v.id,d:v.d,t:buy?'in':'out',a:v.paid,w:v.w2,c:buy?'Penjualan ke '+p.name:'Belanja di '+p.name,n:'Faktur #'+v.no,mir:1});
+      q.tx.push({id:'mt'+v.id,d:v.d,t:buy?'in':'out',a:v.paid,w:v.w2,c:v.cat2||(buy?'Penjualan ke '+p.name:'Belanja di '+p.name),n:'Faktur #'+v.no,mir:1});
     });
   }));
 }
@@ -569,7 +612,7 @@ function doFill(){
 const TUT={
 umum:[
 ['Membuat dan membuka profil',['Di layar awal ketuk + Profil baru.','Pilih Manajemen Usaha atau Keuangan Pribadi, lalu beri nama.','Ketuk kartu profil untuk membukanya. Tombol ← Kembali di kanan atas untuk kembali.','Ketuk ✎ untuk mengganti nama, atau × untuk menghapus profil beserta datanya.']],
-['Dompet (tunai, e-wallet, bank)',['Di Beranda terlihat semua dompet beserta saldonya.','Ketuk sebuah dompet untuk mengubah nama, saldo awal, emoji, dan warna ikonnya.','Ketuk + Tambah dompet untuk dompet baru, misalnya GoPay atau BCA.']],
+['Dompet (tunai, e-wallet, bank)',['Di Beranda terlihat semua dompet beserta saldonya.','Ketuk sebuah dompet untuk melihat riwayat transaksinya. Ketuk logo dompet untuk mengubah nama, saldo awal, emoji, dan warnanya.','Ketuk + Tambah dompet untuk dompet baru, misalnya GoPay atau BCA.']],
 ['Mencatat pemasukan dan pengeluaran',['Di Beranda ketuk + Pemasukan atau + Pengeluaran.','Isi jumlah, pilih dompet, tulis kategori (boleh pilih dari saran), catatan, dan waktu sampai detik.','Ketuk Simpan. Saldo dompet langsung berubah.','Untuk mengubah, ketuk transaksinya di tab Transaksi. Untuk menghapus, ketuk ×.']],
 ['Transfer antar dompet',['Di Beranda ketuk Transfer.','Pilih dompet asal dan tujuan, lalu isi jumlah dan biaya admin bila ada.','Transfer tidak dihitung sebagai pemasukan atau pengeluaran. Hanya biaya admin yang dihitung sebagai pengeluaran.']],
 ['Kalkulator di keyboard',['Setiap kolom angka memakai keypad kalkulator di bagian bawah layar.','Ketik hitungan, misalnya 1500×3+200. Hasilnya tampil di atas keypad.','Ketuk = untuk mengubah hitungan menjadi hasil, atau OK untuk menutup keypad.']],
@@ -585,16 +628,17 @@ umum:[
 pribadi:[
 ['Pihak (utang-piutang)',['Buka tab Pihak, ketuk + Pihak baru, lalu isi nama dan jenis (Terima atau Bayar). Emoji dan warna profil boleh diisi.','Buka pihaknya, lalu ketuk + Catat dan pilih Terima uang atau Bayar uang.','Angka hijau Terima berarti dia berutang padamu. Merah Bayar berarti kamu berutang padanya. Lunas berarti nol.','Pilih dompet jika uangnya benar-benar masuk atau keluar dari dompet. Jika tidak dipilih, hanya saldo pihak yang berubah.']],
 ['Ikhlaskan utang',['Buka pihak yang berutang padamu, lalu ketuk Ikhlaskan.','Isi jumlah yang diikhlaskan (otomatis sebesar utangnya).','Utang berkurang tanpa menambah saldo dompet.']],
+['Beli di usaha yang terhubung',['Hubungkan profil pribadimu dengan profil usaha lewat 🔗 Hubung profil.','Di Beranda pribadi akan muncul tombol 🛒 Beli di (nama usaha).','Pilih barang dari stok usaha, isi jumlah dan satuan, lalu centang Jumlah Dibayar (otomatis sebesar total). Pilih dompet usaha yang menerima, dompet pribadimu yang membayar, dan kategori pengeluaran.','Setelah Simpan, usaha mencatat faktur penjualan dan stok berkurang. Profil pribadimu mencatat pengeluaran dan saldo dompetmu berkurang. Jika tidak dibayar penuh, sisanya tercatat sebagai utang.']],
 ['Tabungan',['Buka tab Tabungan, lalu ketuk + Tabungan baru. Isi nama, target, rencana (harian, mingguan, atau bulanan), dan nominal pengisian.','Ketuk sebuah tabungan untuk melihat progres, estimasi hari, terkumpul, dan kekurangan.','Ketuk + Catat, lalu pilih Tambah atau Kurangi.','Untuk Tambah, pilih sumber uang: Baru (pemasukan dari luar yang langsung ditabung) atau Dompet (transfer dari dompet pilihanmu, saldo dompet berkurang).','Ketuk catatan di riwayat untuk mengubahnya, atau × untuk menghapusnya.']]],
 biz:[
-['Barang, kategori, dan satuan',['Buka tab Stok, lalu ketuk + Tambah barang.','Isi nama, kategori, dan satuan utama (misalnya Bungkus). Bila perlu isi satuan kedua dan nilai konversinya (1 Bungkus = 10 Kemasan).','Harga jual boleh diisi per satuan utama atau per satuan kedua. Harga beli selalu per satuan utama.','Isi stok awal dan batas notifikasi stok menipis.','Barang yang stoknya 0 otomatis berada di bagian bawah daftar.']],
-['Catatan penjualan (faktur)',['Di Beranda ketuk Catat penjualan, atau di tab Pihak ketuk + Catatan penjualan.','Ketuk Ubah untuk memilih pembeli. Pembeli bisa dicari atau ditambah lewat + Baru. Tanpa pihak berarti langsung lunas.','Ketuk + Tambah Item, cari barang, ketuk barangnya, isi qty, satuan, harga, dan diskon, lalu ketuk Simpan Item.','Tambahkan diskon, pajak, atau biaya tambahan bila perlu.','Centang Jumlah Diterima dan isi uang yang sudah dibayar. Sisanya tercatat sebagai utang pembeli.','Pilih staf penjual agar komisinya dihitung, lalu ketuk Simpan. Stok berkurang otomatis.']],
+['Barang, kategori, dan satuan',['Buka tab Stok, lalu ketuk + Tambah barang.','Isi nama, kategori, dan satuan utama (misalnya Bungkus). Bila perlu isi satuan kedua dan nilai konversinya (1 Bungkus = 10 Kemasan).','Harga jual boleh diisi per satuan utama atau per satuan kedua. Harga beli selalu per satuan utama.','Isi stok awal dan batas notifikasi stok menipis. Keduanya dihitung dalam satuan tempat harga jual ditetapkan: jika harga jual per satuan kedua, stok juga dihitung per satuan kedua.','Barang yang stoknya 0 otomatis berada di bagian bawah daftar.']],
+['Catatan penjualan (faktur)',['Di Beranda ketuk Catat penjualan, atau di tab Pihak ketuk + Catatan penjualan.','Ketuk Ubah untuk memilih pembeli. Pembeli bisa dicari atau ditambah lewat + Baru. Tanpa pihak berarti langsung lunas.','Ketuk + Tambah Item, cari barang, ketuk barangnya, isi qty, satuan, harga, dan diskon, lalu ketuk Simpan Item.','Tambahkan diskon, pajak, atau biaya tambahan bila perlu.','Centang Jumlah Diterima dan isi uang yang sudah dibayar. Sisanya tercatat sebagai utang pembeli.','Pilih staf penjual agar komisinya dihitung, lalu ketuk Simpan. Stok berkurang otomatis.','Faktur yang sudah tersimpan dibuka dalam mode lihat. Ketuk Edit untuk mengubahnya.']],
 ['Restock (beli barang)',['Di Beranda ketuk Restock.','Tambahkan banyak item sekaligus lewat + Tambah Item, lengkap dengan diskon, pajak, dan biaya tambahan.','Pilih pemasok bila perlu, lalu isi jumlah yang dibayar. Sisanya tercatat sebagai utang ke pemasok.','Setelah Simpan, stok bertambah dan harga beli barang diperbarui.']],
 ['Pemesanan',['Buka tab Pemesanan, lalu ketuk + Pemesanan baru.','Pilih pihak pemesan dan tambahkan item pesanan.','Kotak Sudah bayar untuk pemesan yang sudah membayar. Kotak Pesan item saja untuk mencatat item tanpa harga.','Pada tiap item, centang Sudah diambil saat barang diambil, lalu isi Bayar untuk item itu.','Ketuk Jadikan faktur (item diambil) agar item yang sudah diambil menjadi faktur penjualan. Item yang belum diambil tetap ada di pesanan.','Pesanan yang menunggu juga tampil di Beranda sebagai pengingat.']],
 ['Pihak, faktur, dan Ikhlaskan',['Pihak diurutkan dari yang paling sering membeli.','Di dalam pihak, faktur dan riwayat uang disatukan dalam satu daftar.','Hijau Terima berarti pembeli berutang padamu. Merah Bayar berarti kamu berutang ke pemasok.','Gunakan + Catat untuk mencatat pembayaran utang, atau Ikhlaskan untuk menghapus utang tanpa menambah saldo dompet.']],
 ['Estimasi laba kotor',['Setiap penjualan menyimpan harga beli (modal) barang saat transaksi itu.','Di Beranda tampil Estimasi laba kotor bulan ini, yaitu penjualan (setelah diskon) dikurangi modal.','Faktur lama yang dibuat sebelum fitur ini belum termasuk dan ditandai di kartunya.']],
 ['Staf dan gaji',['Buka tab Staf, lalu ketuk + Tambah staf. Isi gaji pokok dan persen komisi.','Saat mencatat penjualan, pilih staf penjualnya.','Di tab Staf terlihat penjualan, komisi, dan total gaji bulan itu. Ganti bulan di kanan atas.','Ketuk Bayar gaji untuk mencatatnya sebagai pengeluaran.']],
-['Stok menipis dan riwayat barang',['Barang yang stoknya sudah di bawah batas memunculkan gelembung peringatan di Beranda. Ketuk × untuk menutupnya. Peringatan muncul lagi saat website dibuka ulang.','Ketuk Riwayat pada kartu barang untuk melihat siapa saja yang membeli dan semua transaksi barang itu.']]]};
+['Stok menipis dan riwayat barang',['Barang yang stoknya sudah di bawah batas memunculkan gelembung peringatan di Beranda. Ketuk × untuk menutupnya. Peringatan yang sudah ditutup tidak muncul lagi, kecuali stok barang itu sudah naik di atas batas lalu menipis lagi.','Ketuk Riwayat pada kartu barang untuk melihat siapa saja yang membeli dan semua transaksi barang itu.']]]};
 function showTut(){
   const t=S.cur?D().type:null,secs=[['Umum',TUT.umum],...(t=='biz'?[['Profil Usaha',TUT.biz]]:t?[['Profil Pribadi',TUT.pribadi]]:[])],m=$('#m');
   m.innerHTML=`<div class="sh tut"><h3>📖 Buku tutorial</h3><p class="mu">${t?'Tutorial untuk profil '+(t=='biz'?'Usaha':'Pribadi')+' yang sedang kamu buka.':'Buka sebuah profil untuk melihat tutorial khusus Pribadi atau Usaha. Di bawah ini tutorial umum.'}</p>${secs.map(([h,l])=>`<h4>${h}</h4>${l.map(([q,st])=>`<details><summary>${q}</summary><ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('')}`).join('')}<div class="row"><button class="g" onclick="closeM()">Tutup</button></div></div>`;
@@ -611,7 +655,16 @@ const pd=p=>p.ent.reduce((m,e)=>e.d>m?e.d:m,'');
 const PAL=['#5ba8e8','#ff8c73','#e8b84b','#b388f0','#3fd0c0','#ff7fa8','#6fd26f','#9aa5b1'],PD={harian:1,mingguan:7,bulanan:30},PL={harian:'Perhari',mingguan:'Perminggu',bulanan:'Perbulan'};
 const svSum=s=>s.log.reduce((a,l)=>a+l.a,0);
 const go=(k,id)=>{S.sub={k,id};save();render()};
-function back(){if(S.sub&&S.sub.k=='inv'){if(DR&&DR.pick){DR.pick=0;render();return}if(DR&&DR.items.length&&!confirm('Batalkan faktur ini?'))return;DR=null}if(S.sub)S.sub=null;else S.cur=null;save();render()}
+function back(){
+  if(S.sub&&S.sub.k=='inv'){
+    if(DR&&DR.pick){DR.pick=0;render();return}
+    if(DR&&DR.items.length&&!DR.view&&!confirm('Batalkan perubahan faktur ini?'))return;
+    if(DR&&DR.ret)S.cur=DR.ret;
+    DR=null;
+  }
+  if(S.sub)S.sub=null;else S.cur=null;
+  save();render();
+}
 const pk=()=>D().type=='biz'?[['pelanggan','Pelanggan'],['pemasok','Pemasok']]:[['terima','Terima'],['bayar','Bayar']];
 
 function profs(){
@@ -678,14 +731,14 @@ function entForm(pid,eid){
   if(e&&e.mir)return alert('Catatan ini otomatis dari profil yang terhubung. Ubah dari profil asalnya.');
   if(e&&e.ikhlas)return alert('Catatan ikhlas tidak bisa diedit. Hapus dengan tombol × lalu buat lagi jika perlu.');
   const lt=e&&d0.tx.find(t=>t.tf==eid),oq=p.link?S.profiles.find(z=>z.id==p.link):null;
-  const f=[{k:'k',l:'Jenis',o:KO,v:e?e.k:'b'},{k:'a',l:'Jumlah (Rp)',t:'number',v:e?e.a:''},{k:'w',l:'Catat juga di dompet',o:[['','Tidak dicatat di dompet'],...wopts()],v:lt?lt.w:(!e&&oq?d0.wallets[0].id:'')}];
-  if(oq)f.push({k:'w2',l:'Dompet di profil '+esc(oq.name)+' (uangnya masuk atau keluar di sana)',o:[['','Tidak dicatat'],...oq.wallets.map(w=>[w.id,w.name])],v:e?(e.w2||''):(oq.wallets[0]?oq.wallets[0].id:'')});
+  const f=[{k:'k',l:'Jenis',o:KO,v:e?e.k:'b'},{k:'a',l:'Jumlah (Rp)',t:'number',v:e?e.a:''},{k:'w',l:'Catat juga di dompet',o:[['','Tidak dicatat di dompet'],...wopts()],v:lt?lt.w:(!e&&oq?d0.wallets[0].id:'')},{k:'c',l:'Kategori (untuk transaksi dompet, opsional)',r:0,v:e?e.c||'':'',dl:[...new Set([...cats('out'),...cats('in')])]}];
+  if(oq)f.push({k:'w2',l:'Dompet di profil '+esc(oq.name)+' (uangnya masuk atau keluar di sana)',o:[['','Tidak dicatat'],...oq.wallets.map(w=>[w.id,w.name])],v:e?(e.w2||''):(oq.wallets[0]?oq.wallets[0].id:'')},{k:'c2',l:'Kategori di profil '+esc(oq.name)+' (opsional)',r:0,v:e?e.c2||'':'',dl:[...new Set([...catsOf(oq,'in'),...catsOf(oq,'out')])]});
   f.push({k:'n',l:'Catatan',r:0,v:e?e.n:''},{k:'d',l:'Waktu',t:'datetime-local',v:e?e.d:now()});
   form(e?'Ubah catatan':'Catat utang-piutang',f,d=>{
-    const en=e||{id:uid()};Object.assign(en,{k:d.k,a:+d.a,d:d.d,n:d.n,w2:d.w2||''});if(!e)p.ent.push(en);
+    const en=e||{id:uid()};Object.assign(en,{k:d.k,a:+d.a,d:d.d,n:d.n,w2:d.w2||'',c:(d.c||'').trim(),c2:(d.c2||'').trim()});if(!e)p.ent.push(en);
     d0.tx=d0.tx.filter(t=>t.tf!=en.id);
     const cnt=d0.type=='biz'&&((p.kind=='pelanggan'&&d.k=='b')||(p.kind=='pemasok'&&d.k=='y'))?1:0;
-    if(d.w)d0.tx.push({id:uid(),d:d.d,t:'py'.includes(d.k)?'out':'in',a:+d.a,w:d.w,c:KL[d.k],n:p.name,tf:en.id,pt:p.id,cnt});
+    if(d.w)d0.tx.push({id:uid(),d:d.d,t:'py'.includes(d.k)?'out':'in',a:+d.a,w:d.w,c:en.c||KL[d.k],n:p.name,tf:en.id,pt:p.id,cnt});
   });
 }
 function anaItems(d,t,ym){
@@ -772,12 +825,12 @@ function pay(id){
 
 function home(d,b,ym){
   const m=d.tx.filter(x=>x.d.startsWith(ym)),tot=d.wallets.reduce((a,w)=>a+bal(w),0);
-  const low=b?d.products.filter(p=>p.stock<=mn(p)):[];
+  const low=b?d.products.filter(p=>lowP(p)):[];
   return `<div class="hero"><small>Total saldo</small><h1>${rp(tot)}</h1></div>
   <div class="row2"><div class="card"><small>Pemasukan bulan ini</small><b class="in">${rp(sm(m,'in'))}</b></div><div class="card"><small>Pengeluaran bulan ini</small><b class="out">${rp(sm(m,'out'))}</b></div></div>${b?labaCard(d,ym):''}
-  <div class="acts"><button class="p" onclick="addTx('in')">+ Pemasukan</button><button class="p" onclick="addTx('out')">+ Pengeluaran</button><button class="p" onclick="transfer()">Transfer</button>${b?'<button class="p" onclick="sale()">Catat penjualan</button><button class="p" onclick="restock()">Restock</button>':''}</div>
-  ${low.filter(p=>!DIS.has(p.id)).map(p=>`<div class="card warn li"><span>⚠ ${esc(p.name)} tinggal ${fmtN(p.stock)} ${esc(p.unit||'pcs')}</span><button class="x" onclick="DIS.add('${p.id}');render()" aria-label="Tutup">×</button></div>`).join('')}
-  <h3>Dompet</h3>${d.wallets.map(w=>`<div class="card li" onclick="editW('${w.id}')"><span style="display:flex;align-items:center">${wic(w)}${esc(w.name)}</span><b>${rp(bal(w))}</b></div>`).join('')}
+  <div class="acts"><button class="p" onclick="addTx('in')">+ Pemasukan</button><button class="p" onclick="addTx('out')">+ Pengeluaran</button><button class="p" onclick="transfer()">Transfer</button>${b?'':buyBtns(d)}${b?'<button class="p" onclick="sale()">Catat penjualan</button><button class="p" onclick="restock()">Restock</button>':''}</div>
+  ${low.filter(p=>!p.dis).map(p=>`<div class="card warn li"><span>⚠ ${esc(p.name)} tinggal ${esc(fmtS(p))}</span><button class="x" onclick="dismissLow('${p.id}')" aria-label="Tutup">×</button></div>`).join('')}
+  <h3>Dompet</h3>${d.wallets.map(w=>`<div class="card li tap" onclick="walHist('${w.id}')"><span style="display:flex;align-items:center">${wic(w,`onclick="event.stopPropagation();editW('${w.id}')"`)}${esc(w.name)}</span><b>${rp(bal(w))}</b></div>`).join('')}
   <button class="g" onclick="addW()">+ Tambah dompet</button>${CAN_DL?'<button class="g" style="margin-left:8px" onclick="exportXls()">Ekspor ke Excel</button>':''}${ordBox(d,b)}`;
 }
 function tl(d){
@@ -792,7 +845,7 @@ function txv(d){
 }
 function stok(d){
   return `<h3>Stok barang</h3>${[...d.products].sort((a,b)=>(a.stock<=0)-(b.stock<=0)).map(p=>`<div class="card"><div class="li"><b>${esc(p.name)}</b><span><button class="x" onclick="editP('${p.id}')">✎</button><button class="x" onclick="delP('${p.id}')" aria-label="Hapus">×</button></span></div>
-  <div class="li"><span class="${p.stock<=mn(p)?'out':''}">Stok: <b>${fmtN(p.stock)} ${esc(p.unit||'pcs')}</b>${p.unit2?`<br><small class="mu">= ${fmtN(p.stock*(p.conv||1))} ${esc(p.unit2)}</small>`:''}</span><span>Jual ${rp(p.price)}/${esc(p.unit||'pcs')}${p.unit2?' · '+rp(uprice(p,p.unit2))+'/'+esc(p.unit2):''}</span></div>
+  <div class="li"><span class="${lowP(p)?'out':''}">Stok: <b>${esc(fmtS(p))}</b>${p.unit2?`<br><small class="mu">${esc(oth(p))}</small>`:''}</span><span>Jual ${rp(p.price)}/${esc(p.unit||'pcs')}${p.unit2?' · '+rp(uprice(p,p.unit2))+'/'+esc(p.unit2):''}</span></div>
   <div class="li"><small>Nilai stok ${rp(p.stock*p.cost)}</small><small>Notif ≤ ${mn(p)} · Beli ${rp(p.cost)}</small></div>
   <button class="g" onclick="restock('${p.id}')">Restock</button> <button class="g" onclick="prodHist('${p.id}')">Riwayat</button></div>`).join('')||'<p class="mu">Belum ada barang. Tambahkan barang pertama.</p>'}
   <button class="p" onclick="addP()">+ Tambah barang</button>`;
@@ -808,6 +861,7 @@ function staf(d,b,ym){
   <button class="g" onclick="addS()">+ Tambah staf</button>`;
 }
 function render(){
+  resetDis();
   $('#vb').textContent='Versi '+VER+' · riwayat pembaruan';kpClose();
   const d=S.cur&&D();
   if(S.cur&&!d)S.cur=null;

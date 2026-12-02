@@ -1,5 +1,5 @@
 // Service worker Catatan Keuangan: bisa dibuka offline, selalu mencoba versi terbaru lebih dulu.
-const V = 'keuangan-5.3';
+const V = 'keuangan-5.4';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 self.addEventListener('install', e => {
